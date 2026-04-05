@@ -1,0 +1,1887 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Desert Box - Movie Link Platform</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+<style>
+/* ==================== CSS VARIABLES / THEMES ==================== */
+:root {
+  --bg-primary: #141414;
+  --bg-secondary: #1f1f1f;
+  --bg-card: #2a2a2a;
+  --accent: #e50914;
+  --accent-dark: #b20710;
+  --text-primary: #ffffff;
+  --text-secondary: #b3b3b3;
+  --border-color: #333333;
+  --transition: all 0.3s ease;
+}
+[data-theme="mxplayer"] {
+  --bg-primary: #0a1628;
+  --bg-secondary: #132039;
+  --bg-card: #1e3a5f;
+  --accent: #1e88e5;
+  --accent-dark: #1565c0;
+  --text-primary: #ffffff;
+  --text-secondary: #94a3b8;
+  --border-color: #2d4a6f;
+}
+[data-theme="hotstar"] {
+  --bg-primary: #0f0617;
+  --bg-secondary: #1a0a2e;
+  --bg-card: #2d1b4e;
+  --accent: #8b5cf6;
+  --accent-dark: #7c3aed;
+  --text-primary: #ffffff;
+  --text-secondary: #a78bfa;
+  --border-color: #3d2b5e;
+}
+
+/* ==================== RESET & BASE ==================== */
+*{margin:0;padding:0;box-sizing:border-box;}
+html{scroll-behavior:smooth;}
+body{
+  background:var(--bg-primary);
+  color:var(--text-primary);
+  font-family:'Segoe UI',system-ui,-apple-system,sans-serif;
+  min-height:100vh;
+  padding-bottom:80px;
+  transition:var(--transition);
+}
+a{text-decoration:none;color:inherit;}
+button{cursor:pointer;font-family:inherit;}
+input,select,textarea{font-family:inherit;}
+img{max-width:100%;}
+::-webkit-scrollbar{width:6px;height:6px;}
+::-webkit-scrollbar-track{background:var(--bg-secondary);}
+::-webkit-scrollbar-thumb{background:var(--accent);border-radius:3px;}
+
+/* ==================== LOADING SCREEN ==================== */
+#loadingScreen{
+  position:fixed;inset:0;background:var(--bg-primary);
+  display:flex;flex-direction:column;align-items:center;
+  justify-content:center;z-index:9999;
+}
+.loader-logo{
+  font-size:2.5rem;font-weight:900;color:var(--accent);
+  letter-spacing:2px;margin-bottom:20px;
+}
+.loader-logo span{color:var(--text-primary);}
+.loader-bar{
+  width:200px;height:3px;background:var(--bg-card);
+  border-radius:3px;overflow:hidden;
+}
+.loader-bar-inner{
+  height:100%;background:linear-gradient(90deg,var(--accent),var(--accent-dark));
+  border-radius:3px;animation:loaderAnim 1.5s ease-in-out infinite;
+}
+@keyframes loaderAnim{0%{width:0;}50%{width:100%;}100%{width:0%;margin-left:100%;}}
+
+/* ==================== AUTH MODAL ==================== */
+#authModal{
+  position:fixed;inset:0;background:rgba(0,0,0,0.85);
+  display:none;align-items:center;justify-content:center;z-index:2000;
+  backdrop-filter:blur(8px);
+}
+#authModal.active{display:flex;}
+.auth-box{
+  background:var(--bg-secondary);border:1px solid var(--border-color);
+  border-radius:16px;width:100%;max-width:420px;padding:40px;
+  margin:20px;animation:slideUp 0.3s ease;
+}
+@keyframes slideUp{from{transform:translateY(30px);opacity:0;}to{transform:translateY(0);opacity:1;}}
+.auth-logo{
+  text-align:center;margin-bottom:30px;
+  font-size:2rem;font-weight:900;color:var(--accent);
+}
+.auth-logo span{color:var(--text-primary);}
+.auth-tabs{display:flex;border-bottom:1px solid var(--border-color);margin-bottom:25px;}
+.auth-tab{
+  flex:1;padding:12px;text-align:center;cursor:pointer;
+  font-size:15px;font-weight:600;color:var(--text-secondary);
+  border-bottom:2px solid transparent;transition:var(--transition);
+}
+.auth-tab.active{color:var(--accent);border-bottom-color:var(--accent);}
+.auth-form{display:none;}
+.auth-form.active{display:block;}
+.form-group{margin-bottom:18px;}
+.form-group label{
+  display:block;margin-bottom:7px;font-size:13px;
+  color:var(--text-secondary);font-weight:500;
+}
+.form-group input{
+  width:100%;padding:13px 16px;background:var(--bg-card);
+  border:1px solid var(--border-color);border-radius:8px;
+  color:var(--text-primary);font-size:15px;transition:var(--transition);
+}
+.form-group input:focus{outline:none;border-color:var(--accent);}
+.btn-primary{
+  width:100%;padding:14px;background:linear-gradient(135deg,var(--accent),var(--accent-dark));
+  color:#fff;border:none;border-radius:8px;font-size:16px;font-weight:700;
+  transition:var(--transition);
+}
+.btn-primary:hover{transform:translateY(-2px);box-shadow:0 6px 20px rgba(0,0,0,0.3);}
+.auth-error{
+  background:rgba(229,9,20,0.15);border:1px solid var(--accent);
+  border-radius:8px;padding:10px 14px;margin-bottom:15px;
+  font-size:13px;color:#ff6b6b;display:none;
+}
+.auth-error.show{display:block;}
+
+/* ==================== HEADER ==================== */
+.header{
+  position:sticky;top:0;z-index:1000;
+  background:var(--bg-primary);padding:14px 20px;
+  box-shadow:0 2px 15px rgba(0,0,0,0.4);
+  border-bottom:1px solid var(--border-color);
+}
+.header-inner{
+  max-width:1400px;margin:0 auto;
+  display:flex;align-items:center;gap:16px;
+}
+.logo{
+  font-size:1.5rem;font-weight:900;color:var(--accent);
+  white-space:nowrap;letter-spacing:1px;flex-shrink:0;
+}
+.logo span{color:var(--text-primary);}
+.search-wrap{flex:1;position:relative;max-width:600px;}
+.search-wrap i{
+  position:absolute;left:14px;top:50%;transform:translateY(-50%);
+  color:var(--text-secondary);font-size:14px;
+}
+#searchInput{
+  width:100%;padding:11px 14px 11px 40px;
+  background:var(--bg-card);border:1px solid var(--border-color);
+  border-radius:30px;color:var(--text-primary);font-size:14px;
+  transition:var(--transition);
+}
+#searchInput:focus{outline:none;border-color:var(--accent);}
+.header-actions{display:flex;align-items:center;gap:10px;margin-left:auto;}
+.icon-btn{
+  width:40px;height:40px;border-radius:50%;border:none;
+  background:var(--bg-card);color:var(--text-secondary);
+  font-size:16px;display:flex;align-items:center;justify-content:center;
+  transition:var(--transition);cursor:pointer;
+}
+.icon-btn:hover{color:var(--accent);background:var(--bg-secondary);}
+.user-avatar{
+  width:38px;height:38px;border-radius:50%;
+  background:linear-gradient(135deg,var(--accent),var(--accent-dark));
+  display:flex;align-items:center;justify-content:center;
+  font-weight:700;font-size:14px;color:#fff;cursor:pointer;
+  border:2px solid var(--border-color);flex-shrink:0;
+}
+
+/* ==================== NOTIFICATIONS BANNER ==================== */
+#notificationBanner{
+  max-width:1400px;margin:0 auto;padding:0 20px;
+}
+.notice-card{
+  background:linear-gradient(135deg,var(--accent),var(--accent-dark));
+  border-radius:10px;padding:14px 20px;margin:15px 0;
+  display:flex;align-items:center;gap:12px;
+  animation:slideDown 0.3s ease;
+}
+@keyframes slideDown{from{transform:translateY(-10px);opacity:0;}to{transform:translateY(0);opacity:1;}}
+.notice-card i{font-size:18px;}
+.notice-card p{flex:1;font-size:14px;font-weight:500;}
+.notice-close{
+  background:none;border:none;color:rgba(255,255,255,0.8);
+  font-size:16px;cursor:pointer;padding:4px;
+}
+
+/* ==================== MAIN CONTAINER ==================== */
+.main-container{max-width:1400px;margin:0 auto;padding:0 20px;}
+.section{margin:30px 0;}
+.section-header{
+  display:flex;align-items:center;justify-content:space-between;
+  margin-bottom:18px;
+}
+.section-title{
+  font-size:1.3rem;font-weight:700;display:flex;align-items:center;gap:10px;
+}
+.section-title i{color:var(--accent);}
+.see-all{
+  font-size:13px;color:var(--accent);cursor:pointer;
+  display:flex;align-items:center;gap:5px;
+  background:none;border:none;font-weight:500;
+}
+.see-all:hover{text-decoration:underline;}
+
+/* ==================== VIEWS ==================== */
+.view{display:none;}
+.view.active{display:block;}
+
+/* ==================== GENRE CHIPS ==================== */
+.genre-chips{
+  display:flex;gap:10px;overflow-x:auto;padding-bottom:8px;
+  scrollbar-width:none;
+}
+.genre-chips::-webkit-scrollbar{display:none;}
+.genre-chip{
+  padding:8px 18px;background:var(--bg-card);border:1px solid var(--border-color);
+  border-radius:30px;font-size:13px;font-weight:500;white-space:nowrap;
+  cursor:pointer;transition:var(--transition);color:var(--text-secondary);
+}
+.genre-chip.active,.genre-chip:hover{
+  background:var(--accent);border-color:var(--accent);color:#fff;
+}
+
+/* ==================== 3D CAROUSEL ==================== */
+.carousel-section{margin:20px 0;}
+.carousel-container{
+  position:relative;height:320px;overflow:hidden;
+  perspective:1200px;
+}
+@media(min-width:768px){.carousel-container{height:400px;}}
+.carousel-track{
+  position:relative;width:100%;height:100%;
+  transform-style:preserve-3d;
+}
+.carousel-item{
+  position:absolute;width:160px;height:240px;
+  left:50%;top:50%;transform:translate(-50%,-50%);
+  border-radius:12px;overflow:hidden;cursor:pointer;
+  transition:all 0.6s cubic-bezier(0.25,0.46,0.45,0.94);
+  box-shadow:0 10px 30px rgba(0,0,0,0.5);
+}
+@media(min-width:768px){.carousel-item{width:200px;height:300px;}}
+.carousel-item img{width:100%;height:100%;object-fit:cover;}
+.carousel-item .title-overlay{
+  position:absolute;bottom:0;left:0;right:0;padding:15px 12px 12px;
+  background:linear-gradient(transparent,rgba(0,0,0,0.95));
+  color:#fff;
+}
+.carousel-item .title-overlay h3{font-size:13px;font-weight:700;margin-bottom:4px;}
+.carousel-item .title-overlay span{font-size:11px;color:rgba(255,255,255,0.7);}
+.carousel-nav{
+  position:absolute;top:50%;transform:translateY(-50%);z-index:10;
+  width:42px;height:42px;border-radius:50%;border:none;
+  background:rgba(0,0,0,0.7);color:#fff;font-size:16px;
+  cursor:pointer;transition:var(--transition);display:flex;
+  align-items:center;justify-content:center;
+  backdrop-filter:blur(4px);
+}
+.carousel-nav:hover{background:var(--accent);}
+.carousel-nav.prev{left:10px;}
+.carousel-nav.next{right:10px;}
+.carousel-dots{
+  display:flex;justify-content:center;gap:8px;margin-top:15px;
+}
+.carousel-dot{
+  width:8px;height:8px;border-radius:50%;
+  background:var(--border-color);cursor:pointer;transition:var(--transition);
+}
+.carousel-dot.active{background:var(--accent);width:20px;border-radius:4px;}
+
+/* ==================== MOVIE GRID ==================== */
+.movies-grid{
+  display:grid;
+  grid-template-columns:repeat(2,1fr);
+  gap:16px;
+}
+@media(min-width:480px){.movies-grid{grid-template-columns:repeat(3,1fr);}}
+@media(min-width:768px){.movies-grid{grid-template-columns:repeat(4,1fr);}}
+@media(min-width:1024px){.movies-grid{grid-template-columns:repeat(5,1fr);}}
+@media(min-width:1440px){.movies-grid{grid-template-columns:repeat(6,1fr);}}
+
+/* ==================== MOVIE CARD ==================== */
+.movie-card{
+  background:var(--bg-card);border-radius:12px;overflow:hidden;
+  cursor:pointer;transition:transform 0.3s,box-shadow 0.3s;
+  border:1px solid var(--border-color);position:relative;
+}
+.movie-card:hover{transform:translateY(-6px);box-shadow:0 12px 28px rgba(0,0,0,0.5);}
+.movie-card .poster-wrap{aspect-ratio:2/3;overflow:hidden;position:relative;}
+.movie-card .poster-wrap img{
+  width:100%;height:100%;object-fit:cover;
+  transition:transform 0.4s ease;
+}
+.movie-card:hover .poster-wrap img{transform:scale(1.05);}
+.featured-badge{
+  position:absolute;top:8px;right:8px;
+  background:linear-gradient(135deg,#f59e0b,#d97706);
+  color:#fff;padding:3px 8px;border-radius:4px;
+  font-size:10px;font-weight:700;letter-spacing:0.5px;
+}
+.movie-card .card-info{padding:12px;}
+.card-title{
+  font-size:13px;font-weight:600;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  margin-bottom:6px;
+}
+.card-meta{display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
+.genre-tag{
+  background:rgba(255,255,255,0.08);border-radius:4px;
+  padding:2px 6px;font-size:10px;color:var(--text-secondary);
+}
+.card-year{font-size:11px;color:var(--text-secondary);}
+.card-rating{
+  display:flex;align-items:center;gap:4px;
+  font-size:11px;color:#f59e0b;margin-left:auto;
+}
+.fav-btn{
+  position:absolute;top:8px;left:8px;
+  width:32px;height:32px;border-radius:50%;
+  background:rgba(0,0,0,0.6);border:none;
+  color:#fff;font-size:14px;display:flex;
+  align-items:center;justify-content:center;
+  cursor:pointer;transition:var(--transition);
+  backdrop-filter:blur(4px);
+}
+.fav-btn.active{color:#ef4444;}
+.fav-btn:hover{background:rgba(0,0,0,0.8);}
+
+/* ==================== SKELETON LOADING ==================== */
+.skeleton{
+  background:linear-gradient(90deg,var(--bg-card) 25%,var(--bg-secondary) 50%,var(--bg-card) 75%);
+  background-size:200% 100%;
+  animation:skeletonLoad 1.5s infinite;
+  border-radius:8px;
+}
+@keyframes skeletonLoad{
+  0%{background-position:200% 0;}
+  100%{background-position:-200% 0;}
+}
+.skeleton-card{height:260px;border-radius:12px;}
+
+/* ==================== EMPTY STATE ==================== */
+.empty-state{
+  text-align:center;padding:60px 20px;
+  color:var(--text-secondary);
+}
+.empty-state i{font-size:4rem;margin-bottom:20px;color:var(--border-color);}
+.empty-state h3{font-size:1.2rem;margin-bottom:10px;color:var(--text-primary);}
+.empty-state p{font-size:14px;}
+
+/* ==================== FILTER BAR ==================== */
+.filter-bar{
+  display:flex;flex-wrap:wrap;gap:10px;
+  padding:15px 0;border-top:1px solid var(--border-color);
+  border-bottom:1px solid var(--border-color);
+  margin-bottom:20px;
+}
+.filter-select{
+  padding:9px 14px;background:var(--bg-card);border:1px solid var(--border-color);
+  border-radius:8px;color:var(--text-primary);font-size:13px;cursor:pointer;
+}
+.filter-select:focus{outline:none;border-color:var(--accent);}
+.filter-clear{
+  padding:9px 18px;background:none;border:1px solid var(--border-color);
+  border-radius:8px;color:var(--text-secondary);font-size:13px;
+  cursor:pointer;transition:var(--transition);
+}
+.filter-clear:hover{border-color:var(--accent);color:var(--accent);}
+
+/* ==================== MOVIE MODAL ==================== */
+#movieModal{
+  position:fixed;inset:0;background:rgba(0,0,0,0.9);
+  display:none;align-items:flex-start;justify-content:center;
+  z-index:2000;overflow-y:auto;padding:20px;
+  backdrop-filter:blur(6px);
+}
+#movieModal.active{display:flex;}
+.movie-modal-box{
+  background:var(--bg-secondary);border-radius:16px;
+  width:100%;max-width:800px;margin:auto;
+  border:1px solid var(--border-color);
+  animation:slideUp 0.3s ease;overflow:hidden;
+}
+.modal-close-btn{
+  position:absolute;top:16px;right:16px;
+  width:38px;height:38px;border-radius:50%;border:none;
+  background:rgba(0,0,0,0.6);color:#fff;font-size:16px;
+  cursor:pointer;display:flex;align-items:center;justify-content:center;
+  z-index:10;transition:var(--transition);backdrop-filter:blur(4px);
+}
+.modal-close-btn:hover{background:var(--accent);}
+.modal-hero{
+  display:flex;flex-direction:column;
+  position:relative;
+}
+@media(min-width:600px){.modal-hero{flex-direction:row;}}
+.modal-poster{
+  width:100%;aspect-ratio:16/9;overflow:hidden;
+  flex-shrink:0;
+}
+@media(min-width:600px){
+  .modal-poster{width:220px;aspect-ratio:2/3;}
+}
+.modal-poster img{width:100%;height:100%;object-fit:cover;}
+.modal-info{padding:24px;flex:1;}
+.modal-title{font-size:1.6rem;font-weight:800;margin-bottom:12px;line-height:1.2;}
+.modal-meta{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:16px;}
+.meta-badge{
+  padding:5px 12px;border-radius:6px;font-size:12px;font-weight:600;
+  background:rgba(255,255,255,0.08);border:1px solid var(--border-color);
+}
+.meta-badge.genre{background:rgba(var(--accent-rgb,229,9,20),0.15);border-color:var(--accent);color:var(--accent);}
+.meta-badge.maturity{background:#1a1a1a;color:#f59e0b;border-color:#f59e0b;}
+.modal-description{
+  font-size:14px;color:var(--text-secondary);line-height:1.7;margin-bottom:20px;
+}
+.modal-rating-section{
+  display:flex;align-items:center;gap:20px;
+  padding:16px;background:var(--bg-card);
+  border-radius:10px;margin-bottom:20px;
+}
+.avg-rating{text-align:center;}
+.avg-rating .score{font-size:2rem;font-weight:800;color:#f59e0b;}
+.avg-rating .label{font-size:11px;color:var(--text-secondary);}
+.user-rating{flex:1;}
+.user-rating .label{font-size:13px;color:var(--text-secondary);margin-bottom:8px;}
+.stars{display:flex;gap:6px;}
+.star-btn{
+  background:none;border:none;font-size:22px;cursor:pointer;
+  color:var(--border-color);transition:var(--transition);
+}
+.star-btn.filled,.star-btn:hover{color:#f59e0b;}
+.quality-section{margin-bottom:20px;}
+.quality-section h3{
+  font-size:1rem;font-weight:700;margin-bottom:14px;
+  display:flex;align-items:center;gap:8px;
+  color:var(--text-primary);
+}
+.quality-section h3 i{color:var(--accent);}
+.quality-buttons{display:flex;gap:12px;flex-wrap:wrap;}
+.quality-btn{
+  padding:12px 26px;
+  background:linear-gradient(135deg,var(--accent),var(--accent-dark));
+  color:#fff;border:none;border-radius:8px;font-size:15px;font-weight:700;
+  cursor:pointer;transition:all 0.3s ease;
+  box-shadow:0 4px 12px rgba(0,0,0,0.3);
+  display:flex;align-items:center;gap:8px;
+}
+.quality-btn:hover{transform:translateY(-3px);box-shadow:0 8px 20px rgba(0,0,0,0.4);}
+.quality-btn:active{transform:translateY(0);}
+.no-links{color:var(--text-secondary);font-size:14px;padding:12px 0;}
+.modal-actions{display:flex;gap:12px;flex-wrap:wrap;}
+.btn-outline{
+  padding:11px 20px;border:1px solid var(--border-color);
+  border-radius:8px;background:none;color:var(--text-primary);
+  font-size:14px;font-weight:500;cursor:pointer;transition:var(--transition);
+  display:flex;align-items:center;gap:8px;
+}
+.btn-outline:hover{border-color:var(--accent);color:var(--accent);}
+.btn-outline.fav.active{border-color:#ef4444;color:#ef4444;}
+
+/* ==================== REPORT MODAL ==================== */
+#reportModal{
+  position:fixed;inset:0;background:rgba(0,0,0,0.85);
+  display:none;align-items:center;justify-content:center;
+  z-index:3000;backdrop-filter:blur(6px);padding:20px;
+}
+#reportModal.active{display:flex;}
+.report-box{
+  background:var(--bg-secondary);border-radius:14px;
+  padding:30px;width:100%;max-width:480px;
+  border:1px solid var(--border-color);
+  animation:slideUp 0.3s ease;
+}
+.report-box h2{font-size:1.2rem;margin-bottom:20px;display:flex;align-items:center;gap:10px;}
+.report-box h2 i{color:var(--accent);}
+.modal-select{
+  width:100%;padding:12px 14px;background:var(--bg-card);
+  border:1px solid var(--border-color);border-radius:8px;
+  color:var(--text-primary);font-size:14px;margin-bottom:14px;
+}
+.modal-select:focus{outline:none;border-color:var(--accent);}
+.modal-textarea{
+  width:100%;padding:12px 14px;background:var(--bg-card);
+  border:1px solid var(--border-color);border-radius:8px;
+  color:var(--text-primary);font-size:14px;resize:vertical;
+  min-height:100px;margin-bottom:18px;
+}
+.modal-textarea:focus{outline:none;border-color:var(--accent);}
+.modal-actions-row{display:flex;gap:10px;}
+.btn-danger{
+  padding:11px 22px;background:var(--accent);border:none;
+  border-radius:8px;color:#fff;font-size:14px;font-weight:600;
+  cursor:pointer;transition:var(--transition);
+}
+.btn-danger:hover{background:var(--accent-dark);}
+.btn-secondary{
+  padding:11px 22px;background:none;border:1px solid var(--border-color);
+  border-radius:8px;color:var(--text-secondary);font-size:14px;
+  cursor:pointer;transition:var(--transition);
+}
+.btn-secondary:hover{border-color:var(--accent);color:var(--accent);}
+
+/* ==================== SETTINGS VIEW ==================== */
+.settings-container{max-width:600px;margin:0 auto;}
+.settings-card{
+  background:var(--bg-card);border-radius:12px;
+  padding:24px;margin-bottom:20px;
+  border:1px solid var(--border-color);
+}
+.settings-card h2{
+  font-size:1rem;font-weight:700;margin-bottom:20px;
+  padding-bottom:14px;border-bottom:1px solid var(--border-color);
+  display:flex;align-items:center;gap:10px;
+}
+.settings-card h2 i{color:var(--accent);}
+.settings-row{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:12px 0;border-bottom:1px solid var(--border-color);
+}
+.settings-row:last-child{border-bottom:none;}
+.settings-label{font-size:14px;color:var(--text-secondary);}
+.settings-value{font-size:14px;font-weight:500;}
+.theme-selector{
+  display:flex;gap:10px;flex-wrap:wrap;margin-top:15px;
+}
+.theme-btn{
+  padding:10px 18px;border-radius:8px;border:2px solid var(--border-color);
+  background:var(--bg-card);color:var(--text-primary);font-size:13px;
+  font-weight:600;cursor:pointer;transition:var(--transition);
+}
+.theme-btn.active{border-color:var(--accent);color:var(--accent);}
+.settings-action-btn{
+  padding:10px 20px;border:1px solid var(--border-color);
+  border-radius:8px;background:none;color:var(--text-secondary);
+  font-size:13px;cursor:pointer;transition:var(--transition);
+}
+.settings-action-btn:hover{border-color:var(--accent);color:var(--accent);}
+.logout-btn{
+  padding:13px 24px;background:var(--accent);border:none;
+  border-radius:8px;color:#fff;font-size:15px;font-weight:700;
+  cursor:pointer;width:100%;display:flex;align-items:center;
+  justify-content:center;gap:10px;transition:var(--transition);
+}
+.logout-btn:hover{background:var(--accent-dark);transform:translateY(-2px);}
+
+/* ==================== FAVORITES VIEW ==================== */
+.favorites-header{
+  display:flex;align-items:center;justify-content:space-between;
+  margin-bottom:20px;
+}
+.favorites-header h1{font-size:1.5rem;font-weight:800;display:flex;align-items:center;gap:10px;}
+.favorites-header h1 i{color:#ef4444;}
+
+/* ==================== BOTTOM NAVIGATION ==================== */
+.bottom-nav{
+  position:fixed;bottom:0;left:0;right:0;
+  background:var(--bg-secondary);
+  display:flex;justify-content:space-around;
+  padding:10px 0 6px;
+  border-top:1px solid var(--border-color);
+  z-index:1000;
+}
+.nav-item{
+  display:flex;flex-direction:column;align-items:center;
+  color:var(--text-secondary);cursor:pointer;
+  transition:var(--transition);min-width:60px;padding:4px 8px;
+  background:none;border:none;
+}
+.nav-item.active,.nav-item:hover{color:var(--accent);}
+.nav-item i{font-size:20px;margin-bottom:4px;}
+.nav-item span{font-size:11px;font-weight:500;}
+
+/* ==================== TOAST ==================== */
+#toastContainer{
+  position:fixed;top:80px;right:20px;z-index:9999;
+  display:flex;flex-direction:column;gap:10px;
+}
+.toast{
+  padding:13px 20px;border-radius:10px;
+  min-width:220px;max-width:320px;
+  font-size:14px;font-weight:500;
+  display:flex;align-items:center;gap:10px;
+  animation:toastIn 0.3s ease;
+  box-shadow:0 6px 20px rgba(0,0,0,0.4);
+  border:1px solid transparent;
+}
+@keyframes toastIn{from{transform:translateX(100%);opacity:0;}to{transform:translateX(0);opacity:1;}}
+.toast.success{background:#064e3b;border-color:#10b981;color:#6ee7b7;}
+.toast.error{background:#450a0a;border-color:#ef4444;color:#fca5a5;}
+.toast.info{background:#0c2340;border-color:var(--accent);color:#93c5fd;}
+.toast.warning{background:#422006;border-color:#f59e0b;color:#fcd34d;}
+
+/* ==================== SCROLLABLE ROW ==================== */
+.scroll-row{
+  display:flex;gap:14px;overflow-x:auto;padding-bottom:10px;
+  scrollbar-width:thin;scrollbar-color:var(--border-color) transparent;
+}
+.scroll-row .movie-card{
+  min-width:140px;flex-shrink:0;
+}
+@media(min-width:768px){.scroll-row .movie-card{min-width:160px;}}
+
+/* ==================== SEARCH VIEW ==================== */
+.search-stats{
+  font-size:14px;color:var(--text-secondary);margin-bottom:20px;
+}
+.search-stats span{color:var(--accent);font-weight:600;}
+
+/* ==================== MAINTENANCE BANNER ==================== */
+#maintenanceBanner{
+  background:linear-gradient(135deg,#92400e,#78350f);
+  padding:14px 20px;text-align:center;
+  font-size:14px;font-weight:500;
+  display:none;align-items:center;justify-content:center;gap:10px;
+}
+#maintenanceBanner.show{display:flex;}
+
+/* ==================== RESPONSIVE TWEAKS ==================== */
+@media(max-width:480px){
+  .modal-info{padding:16px;}
+  .modal-title{font-size:1.2rem;}
+  .auth-box{padding:28px 20px;}
+  .header{padding:12px 14px;}
+  .logo{font-size:1.2rem;}
+}
+</style>
+</head>
+<body data-theme="netflix">
+
+<!-- Loading Screen -->
+<div id="loadingScreen">
+  <div class="loader-logo">DESERT<span>BOX</span></div>
+  <div class="loader-bar"><div class="loader-bar-inner"></div></div>
+</div>
+
+<!-- Maintenance Banner -->
+<div id="maintenanceBanner">
+  <i class="fa-solid fa-triangle-exclamation"></i>
+  <span id="maintenanceMsg">Platform is under maintenance. We'll be back soon!</span>
+</div>
+
+<!-- Auth Modal -->
+<div id="authModal">
+  <div class="auth-box">
+    <div class="auth-logo">DESERT<span>BOX</span></div>
+    <div class="auth-tabs">
+      <div class="auth-tab active" onclick="switchAuthTab('login')">
+        <i class="fa-solid fa-right-to-bracket"></i> Login
+      </div>
+      <div class="auth-tab" onclick="switchAuthTab('signup')">
+        <i class="fa-solid fa-user-plus"></i> Sign Up
+      </div>
+    </div>
+    <!-- Login Form -->
+    <div class="auth-form active" id="loginForm">
+      <div class="auth-error" id="loginError"></div>
+      <div class="form-group">
+        <label><i class="fa-solid fa-envelope"></i> Email</label>
+        <input type="email" id="loginEmail" placeholder="Enter your email">
+      </div>
+      <div class="form-group">
+        <label><i class="fa-solid fa-lock"></i> Password</label>
+        <input type="password" id="loginPassword" placeholder="Enter your password">
+      </div>
+      <button class="btn-primary" onclick="handleLogin()">
+        <i class="fa-solid fa-right-to-bracket"></i> Login
+      </button>
+    </div>
+    <!-- Signup Form -->
+    <div class="auth-form" id="signupForm">
+      <div class="auth-error" id="signupError"></div>
+      <div class="form-group">
+        <label><i class="fa-solid fa-user"></i> Full Name</label>
+        <input type="text" id="signupName" placeholder="Your full name">
+      </div>
+      <div class="form-group">
+        <label><i class="fa-solid fa-envelope"></i> Email</label>
+        <input type="email" id="signupEmail" placeholder="Your email address">
+      </div>
+      <div class="form-group">
+        <label><i class="fa-solid fa-lock"></i> Password</label>
+        <input type="password" id="signupPassword" placeholder="Min 6 characters">
+      </div>
+      <div class="form-group">
+        <label><i class="fa-solid fa-lock"></i> Confirm Password</label>
+        <input type="password" id="signupConfirm" placeholder="Repeat password">
+      </div>
+      <button class="btn-primary" onclick="handleSignup()">
+        <i class="fa-solid fa-user-plus"></i> Create Account
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- Toast Container -->
+<div id="toastContainer"></div>
+
+<!-- Report Modal -->
+<div id="reportModal">
+  <div class="report-box">
+    <h2><i class="fa-solid fa-flag"></i> Report Issue</h2>
+    <input type="hidden" id="reportMovieId">
+    <input type="hidden" id="reportMovieTitle">
+    <select class="modal-select" id="reportType">
+      <option value="">Select Report Type</option>
+      <option value="broken_link">Broken Link</option>
+      <option value="wrong_quality">Wrong Quality</option>
+      <option value="wrong_description">Wrong Description</option>
+      <option value="poster_issue">Poster Issue</option>
+      <option value="duplicate_movie">Duplicate Movie</option>
+      <option value="other">Other</option>
+    </select>
+    <textarea class="modal-textarea" id="reportMessage" placeholder="Describe the issue (optional)..."></textarea>
+    <div class="modal-actions-row">
+      <button class="btn-danger" onclick="submitReport()">
+        <i class="fa-solid fa-paper-plane"></i> Submit Report
+      </button>
+      <button class="btn-secondary" onclick="closeReportModal()">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<!-- Movie Modal -->
+<div id="movieModal">
+  <div class="movie-modal-box" id="movieModalBox">
+    <button class="modal-close-btn" onclick="closeMovieModal()">
+      <i class="fa-solid fa-xmark"></i>
+    </button>
+    <div id="movieModalContent"></div>
+  </div>
+</div>
+
+<!-- Header -->
+<header class="header">
+  <div class="header-inner">
+    <div class="logo">DESERT<span>BOX</span></div>
+    <div class="search-wrap">
+      <i class="fa-solid fa-magnifying-glass"></i>
+      <input type="text" id="searchInput" placeholder="Search movies, genres, titles...">
+    </div>
+    <div class="header-actions">
+      <button class="icon-btn" id="notifBtn" title="Notifications">
+        <i class="fa-solid fa-bell"></i>
+      </button>
+      <div class="user-avatar" id="userAvatarBtn" title="Account">
+        <i class="fa-solid fa-user"></i>
+      </div>
+    </div>
+  </div>
+</header>
+
+<!-- Notification Banner -->
+<div id="notificationBanner"></div>
+
+<!-- Main App -->
+<div class="main-container">
+
+  <!-- HOME VIEW -->
+  <div class="view active" id="homeView">
+
+    <!-- 3D Carousel -->
+    <div class="carousel-section">
+      <div class="carousel-container" id="carouselContainer">
+        <div class="carousel-track" id="carouselTrack"></div>
+        <button class="carousel-nav prev" onclick="carouselPrev()">
+          <i class="fa-solid fa-chevron-left"></i>
+        </button>
+        <button class="carousel-nav next" onclick="carouselNext()">
+          <i class="fa-solid fa-chevron-right"></i>
+        </button>
+      </div>
+      <div class="carousel-dots" id="carouselDots"></div>
+    </div>
+
+    <!-- Genre Chips -->
+    <div class="section">
+      <div class="genre-chips" id="genreChips">
+        <div class="genre-chip active" onclick="filterByGenre('all')">
+          <i class="fa-solid fa-film"></i> All
+        </div>
+      </div>
+    </div>
+
+    <!-- Filter Bar -->
+    <div class="filter-bar">
+      <select class="filter-select" id="yearFilter" onchange="applyFilters()">
+        <option value="">All Years</option>
+      </select>
+      <select class="filter-select" id="langFilter" onchange="applyFilters()">
+        <option value="">All Languages</option>
+      </select>
+      <select class="filter-select" id="sortFilter" onchange="applyFilters()">
+        <option value="latest">Sort: Latest</option>
+        <option value="rating">Sort: Top Rated</option>
+        <option value="trending">Sort: Trending</option>
+      </select>
+      <button class="filter-clear" onclick="clearFilters()">
+        <i class="fa-solid fa-rotate-left"></i> Clear
+      </button>
+    </div>
+
+    <!-- Trending -->
+    <div class="section" id="trendingSection">
+      <div class="section-header">
+        <div class="section-title">
+          <i class="fa-solid fa-fire"></i> Trending Now
+        </div>
+      </div>
+      <div class="scroll-row" id="trendingRow"></div>
+    </div>
+
+    <!-- Featured -->
+    <div class="section" id="featuredSection">
+      <div class="section-header">
+        <div class="section-title">
+          <i class="fa-solid fa-star"></i> Featured
+        </div>
+      </div>
+      <div class="scroll-row" id="featuredRow"></div>
+    </div>
+
+    <!-- Recently Viewed -->
+    <div class="section" id="recentSection" style="display:none">
+      <div class="section-header">
+        <div class="section-title">
+          <i class="fa-solid fa-clock-rotate-left"></i> Recently Viewed
+        </div>
+      </div>
+      <div class="scroll-row" id="recentRow"></div>
+    </div>
+
+    <!-- All Movies -->
+    <div class="section">
+      <div class="section-header">
+        <div class="section-title">
+          <i class="fa-solid fa-clapperboard"></i> All Movies
+        </div>
+        <div id="movieCount" style="font-size:13px;color:var(--text-secondary);"></div>
+      </div>
+      <div class="movies-grid" id="moviesGrid"></div>
+    </div>
+
+  </div>
+
+  <!-- SEARCH VIEW -->
+  <div class="view" id="searchView">
+    <div class="section-title" style="margin:20px 0 16px">
+      <i class="fa-solid fa-magnifying-glass"></i> Search Results
+    </div>
+    <div class="search-stats" id="searchStats"></div>
+    <div class="movies-grid" id="searchGrid"></div>
+  </div>
+
+  <!-- FAVORITES VIEW -->
+  <div class="view" id="favoritesView">
+    <div class="favorites-header">
+      <h1><i class="fa-solid fa-heart"></i> My Favorites</h1>
+      <button class="settings-action-btn" onclick="clearFavorites()">
+        <i class="fa-solid fa-trash"></i> Clear All
+      </button>
+    </div>
+    <div class="movies-grid" id="favoritesGrid"></div>
+  </div>
+
+  <!-- SETTINGS VIEW -->
+  <div class="view" id="settingsView">
+    <div class="settings-container">
+      <div class="settings-card">
+        <h2><i class="fa-solid fa-circle-user"></i> Account</h2>
+        <div class="settings-row">
+          <span class="settings-label">Name</span>
+          <span class="settings-value" id="settingsName">-</span>
+        </div>
+        <div class="settings-row">
+          <span class="settings-label">Email</span>
+          <span class="settings-value" id="settingsEmail">-</span>
+        </div>
+        <div class="settings-row">
+          <span class="settings-label">Role</span>
+          <span class="settings-value">User</span>
+        </div>
+      </div>
+
+      <div class="settings-card">
+        <h2><i class="fa-solid fa-palette"></i> Appearance</h2>
+        <div class="settings-label" style="margin-bottom:12px">Theme</div>
+        <div class="theme-selector">
+          <button class="theme-btn" data-theme="netflix" onclick="setTheme('netflix')">
+            <i class="fa-brands fa-netflix"></i> Netflix
+          </button>
+          <button class="theme-btn" data-theme="mxplayer" onclick="setTheme('mxplayer')">
+            <i class="fa-solid fa-play-circle"></i> MX Player
+          </button>
+          <button class="theme-btn" data-theme="hotstar" onclick="setTheme('hotstar')">
+            <i class="fa-solid fa-star"></i> Jio Hotstar
+          </button>
+        </div>
+      </div>
+
+      <div class="settings-card">
+        <h2><i class="fa-solid fa-database"></i> My Data</h2>
+        <div class="settings-row">
+          <span class="settings-label">Favorites</span>
+          <span class="settings-value" id="settingsFavsCount">0 movies</span>
+        </div>
+        <div class="settings-row">
+          <span class="settings-label">Recently Viewed</span>
+          <span class="settings-value" id="settingsRecentCount">0 movies</span>
+        </div>
+        <div style="display:flex;gap:10px;margin-top:16px;flex-wrap:wrap;">
+          <button class="settings-action-btn" onclick="clearFavorites()">
+            <i class="fa-solid fa-heart-crack"></i> Clear Favorites
+          </button>
+          <button class="settings-action-btn" onclick="clearRecentlyViewed()">
+            <i class="fa-solid fa-clock"></i> Clear History
+          </button>
+        </div>
+      </div>
+
+      <div class="settings-card">
+        <h2><i class="fa-solid fa-circle-info"></i> About</h2>
+        <div class="settings-row">
+          <span class="settings-label">App Version</span>
+          <span class="settings-value" id="appVersion">1.0.0</span>
+        </div>
+        <div class="settings-row">
+          <span class="settings-label">Platform</span>
+          <span class="settings-value">Desert Box</span>
+        </div>
+      </div>
+
+      <button class="logout-btn" onclick="handleLogout()" id="logoutBtn" style="display:none">
+        <i class="fa-solid fa-right-from-bracket"></i> Logout
+      </button>
+      <button class="btn-primary" onclick="openAuthModal()" id="loginSettingsBtn" style="margin-top:10px">
+        <i class="fa-solid fa-right-to-bracket"></i> Login to Access All Features
+      </button>
+    </div>
+  </div>
+
+</div>
+
+<!-- Bottom Navigation -->
+<nav class="bottom-nav">
+  <button class="nav-item active" data-view="home" onclick="navigateTo('home')">
+    <i class="fa-solid fa-house"></i>
+    <span>Home</span>
+  </button>
+  <button class="nav-item" data-view="search" onclick="navigateTo('search')">
+    <i class="fa-solid fa-magnifying-glass"></i>
+    <span>Search</span>
+  </button>
+  <button class="nav-item" data-view="favorites" onclick="navigateTo('favorites')">
+    <i class="fa-solid fa-heart"></i>
+    <span>Favorites</span>
+  </button>
+  <button class="nav-item" data-view="settings" onclick="navigateTo('settings')">
+    <i class="fa-solid fa-gear"></i>
+    <span>Settings</span>
+  </button>
+</nav>
+
+<!-- Firebase SDK -->
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
+
+<script>
+// ==================== FIREBASE CONFIG ====================
+const firebaseConfig = {
+  apiKey: "AIzaSyDYjOw5RbHWQlMneA6sp5mll0sI5UIpmAo",
+  authDomain: "group-study-41925.firebaseapp.com",
+  databaseURL: "https://group-study-41925-default-rtdb.firebaseio.com",
+  projectId: "group-study-41925",
+  storageBucket: "group-study-41925.firebasestorage.app",
+  messagingSenderId: "710539347361",
+  appId: "1:710539347361:web:ce37df03851e028e31f7e0"
+};
+
+firebase.initializeApp(firebaseConfig);
+const db = firebase.database();
+const auth = firebase.auth();
+
+// ==================== GLOBAL STATE ====================
+let currentUser = null;
+let currentUserData = null;
+let allMovies = [];
+let filteredMovies = [];
+let masterData = { genres:[], languages:[], qualities:[], maturityTags:[], reportTypes:[] };
+let currentTheme = localStorage.getItem('desertbox_theme') || 'netflix';
+let activeGenre = 'all';
+let currentView = 'home';
+let carouselMovies = [];
+let carouselIndex = 0;
+let carouselTimer = null;
+let currentMovieId = null;
+let touchStartX = 0;
+
+// ==================== INITIALIZATION ====================
+document.addEventListener('DOMContentLoaded', () => {
+  applyTheme(currentTheme);
+  initSearch();
+  initCarouselTouch();
+  loadSystemSettings();
+  loadMasterData();
+  loadMovies();
+  loadNotifications();
+  handleHashRoute();
+  window.addEventListener('hashchange', handleHashRoute);
+
+  auth.onAuthStateChanged(async (user) => {
+    if (user) {
+      const snap = await db.ref(`users/${user.uid}`).once('value');
+      const userData = snap.val();
+      if (!userData) { auth.signOut(); hideLoadingScreen(); return; }
+      if (userData.disabled) {
+        showToast('Your account has been disabled.', 'error');
+        auth.signOut();
+        hideLoadingScreen();
+        return;
+      }
+      if (userData.role === 'superadmin') {
+        showToast('Admin accounts use the Admin Panel.', 'warning');
+        auth.signOut();
+        hideLoadingScreen();
+        return;
+      }
+      currentUser = user;
+      currentUserData = userData;
+      db.ref(`users/${user.uid}/lastLoginAt`).set(Date.now());
+      updateUserUI();
+      renderRecentlyViewedSection();
+      if (userData.preferredTheme) setTheme(userData.preferredTheme);
+    } else {
+      currentUser = null;
+      currentUserData = null;
+      updateUserUI();
+    }
+    hideLoadingScreen();
+  });
+});
+
+function hideLoadingScreen() {
+  setTimeout(() => {
+    const ls = document.getElementById('loadingScreen');
+    if(ls) { ls.style.opacity='0'; ls.style.transition='opacity 0.5s'; setTimeout(()=>ls.remove(),500); }
+  }, 800);
+}
+
+// ==================== THEME ====================
+function applyTheme(theme) {
+  document.body.setAttribute('data-theme', theme);
+  currentTheme = theme;
+  localStorage.setItem('desertbox_theme', theme);
+  document.querySelectorAll('.theme-btn').forEach(b => {
+    b.classList.toggle('active', b.getAttribute('data-theme') === theme);
+  });
+}
+function setTheme(theme) {
+  applyTheme(theme);
+  if (currentUser) {
+    db.ref(`users/${currentUser.uid}/preferredTheme`).set(theme);
+  }
+  showToast(`Theme changed to ${theme}`, 'success');
+}
+
+// ==================== HASH ROUTING ====================
+function handleHashRoute() {
+  const hash = window.location.hash.slice(1) || 'home';
+  const parts = hash.split('/');
+  const view = parts[0];
+
+  if (view === 'movie' && parts[1]) {
+    openMovieModal(parts[1]);
+    return;
+  }
+  navigateTo(view, false);
+}
+function navigateTo(view, updateHash=true) {
+  currentView = view;
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+
+  const viewMap = {
+    'home': 'homeView',
+    'search': 'searchView',
+    'favorites': 'favoritesView',
+    'settings': 'settingsView'
+  };
+
+  const viewEl = document.getElementById(viewMap[view] || 'homeView');
+  if (viewEl) viewEl.classList.add('active');
+
+  const navItem = document.querySelector(`.nav-item[data-view="${view}"]`);
+  if (navItem) navItem.classList.add('active');
+
+  if (updateHash) window.location.hash = view;
+
+  if (view === 'search') {
+    document.getElementById('searchInput').focus();
+    renderSearchResults(document.getElementById('searchInput').value);
+  }
+  if (view === 'favorites') renderFavoritesView();
+  if (view === 'settings') renderSettingsView();
+}
+
+// ==================== AUTH ====================
+function openAuthModal() {
+  document.getElementById('authModal').classList.add('active');
+}
+function closeAuthModal() {
+  document.getElementById('authModal').classList.remove('active');
+}
+function switchAuthTab(tab) {
+  document.querySelectorAll('.auth-tab').forEach((t,i)=>t.classList.toggle('active',i===(tab==='login'?0:1)));
+  document.getElementById('loginForm').classList.toggle('active', tab==='login');
+  document.getElementById('signupForm').classList.toggle('active', tab==='signup');
+}
+async function handleLogin() {
+  const email = document.getElementById('loginEmail').value.trim();
+  const password = document.getElementById('loginPassword').value;
+  const errEl = document.getElementById('loginError');
+  errEl.classList.remove('show');
+  if (!email || !password) { errEl.textContent='Please fill all fields.'; errEl.classList.add('show'); return; }
+  try {
+    await auth.signInWithEmailAndPassword(email, password);
+    closeAuthModal();
+    showToast('Welcome back!', 'success');
+  } catch(e) {
+    errEl.textContent = getAuthError(e.code);
+    errEl.classList.add('show');
+  }
+}
+async function handleSignup() {
+  const name = document.getElementById('signupName').value.trim();
+  const email = document.getElementById('signupEmail').value.trim();
+  const pw = document.getElementById('signupPassword').value;
+  const cpw = document.getElementById('signupConfirm').value;
+  const errEl = document.getElementById('signupError');
+  errEl.classList.remove('show');
+  if (!name||!email||!pw||!cpw) { errEl.textContent='Please fill all fields.'; errEl.classList.add('show'); return; }
+  if (pw.length < 6) { errEl.textContent='Password must be at least 6 characters.'; errEl.classList.add('show'); return; }
+  if (pw !== cpw) { errEl.textContent='Passwords do not match.'; errEl.classList.add('show'); return; }
+  try {
+    const cred = await auth.createUserWithEmailAndPassword(email, pw);
+    await db.ref(`users/${cred.user.uid}`).set({
+      name, email, role:'user', disabled:false,
+      preferredTheme: currentTheme,
+      createdAt: Date.now(), lastLoginAt: Date.now()
+    });
+    closeAuthModal();
+    showToast('Account created! Welcome!', 'success');
+  } catch(e) {
+    errEl.textContent = getAuthError(e.code);
+    errEl.classList.add('show');
+  }
+}
+async function handleLogout() {
+  await auth.signOut();
+  showToast('Logged out successfully.', 'info');
+  navigateTo('home');
+}
+function getAuthError(code) {
+  const m = {
+    'auth/user-not-found':'No account with this email.',
+    'auth/wrong-password':'Incorrect password.',
+    'auth/invalid-email':'Invalid email address.',
+    'auth/email-already-in-use':'Email already registered.',
+    'auth/weak-password':'Password too weak.',
+    'auth/too-many-requests':'Too many attempts. Try again later.',
+    'auth/invalid-credential':'Invalid email or password.'
+  };
+  return m[code] || 'Something went wrong. Try again.';
+}
+function updateUserUI() {
+  const avatarBtn = document.getElementById('userAvatarBtn');
+  const logoutBtn = document.getElementById('logoutBtn');
+  const loginSettingsBtn = document.getElementById('loginSettingsBtn');
+
+  if (currentUser && currentUserData) {
+    avatarBtn.innerHTML = `<span>${(currentUserData.name||'U')[0].toUpperCase()}</span>`;
+    avatarBtn.onclick = () => navigateTo('settings');
+    if(logoutBtn) logoutBtn.style.display='flex';
+    if(loginSettingsBtn) loginSettingsBtn.style.display='none';
+  } else {
+    avatarBtn.innerHTML = '<i class="fa-solid fa-user"></i>';
+    avatarBtn.onclick = openAuthModal;
+    if(logoutBtn) logoutBtn.style.display='none';
+    if(loginSettingsBtn) loginSettingsBtn.style.display='block';
+  }
+}
+
+// ==================== SYSTEM SETTINGS ====================
+async function loadSystemSettings() {
+  try {
+    const snap = await db.ref('systemSettings').once('value');
+    const settings = snap.val() || {};
+    if (settings.maintenanceMode) {
+      const banner = document.getElementById('maintenanceBanner');
+      document.getElementById('maintenanceMsg').textContent =
+        settings.maintenanceMessage || 'Platform under maintenance.';
+      banner.classList.add('show');
+    }
+    if (settings.appVersion) {
+      document.getElementById('appVersion').textContent = settings.appVersion;
+    }
+    if (settings.defaultTheme && !localStorage.getItem('desertbox_theme')) {
+      applyTheme(settings.defaultTheme);
+    }
+  } catch(e) { console.error('Settings error:', e); }
+}
+
+// ==================== MASTER DATA ====================
+async function loadMasterData() {
+  try {
+    const snap = await db.ref('masterData').once('value');
+    const data = snap.val();
+    if (data) {
+      masterData.genres = data.genres || ['Action','Comedy','Drama','Horror','Romance','Sci-Fi','Thriller','Animation','Adventure','Fantasy'];
+      masterData.languages = data.languages || ['Hindi','English','Tamil','Telugu','Malayalam','Kannada','Dual Audio'];
+      masterData.qualities = data.qualities || ['480p','720p','1080p','4K'];
+    } else {
+      masterData.genres = ['Action','Comedy','Drama','Horror','Romance','Sci-Fi','Thriller','Animation','Adventure','Fantasy'];
+      masterData.languages = ['Hindi','English','Tamil','Telugu','Malayalam','Kannada','Dual Audio'];
+      masterData.qualities = ['480p','720p','1080p','4K'];
+    }
+    renderGenreChips();
+    renderFilterOptions();
+  } catch(e) { console.error('Master data error:', e); }
+}
+
+function renderGenreChips() {
+  const container = document.getElementById('genreChips');
+  container.innerHTML = `<div class="genre-chip ${activeGenre==='all'?'active':''}" onclick="filterByGenre('all')">
+    <i class="fa-solid fa-film"></i> All</div>`;
+  masterData.genres.forEach(g => {
+    container.innerHTML += `<div class="genre-chip ${activeGenre===g?'active':''}" onclick="filterByGenre('${g}')">${g}</div>`;
+  });
+}
+
+function renderFilterOptions() {
+  const langSel = document.getElementById('langFilter');
+  masterData.languages.forEach(l => {
+    langSel.innerHTML += `<option value="${l}">${l}</option>`;
+  });
+
+  const yearSel = document.getElementById('yearFilter');
+  const currentYear = new Date().getFullYear();
+  for (let y = currentYear; y >= 1990; y--) {
+    yearSel.innerHTML += `<option value="${y}">${y}</option>`;
+  }
+}
+
+// ==================== MOVIES ====================
+async function loadMovies() {
+  renderSkeletons('moviesGrid', 10);
+  renderSkeletons('trendingRow', 6, true);
+  renderSkeletons('featuredRow', 6, true);
+
+  try {
+    db.ref('movies').on('value', snap => {
+      allMovies = [];
+      snap.forEach(child => {
+        const movie = child.val();
+        movie.id = child.key;
+        allMovies.push(movie);
+      });
+      allMovies.sort((a,b) => (b.createdAt||0) - (a.createdAt||0));
+      applyFilters();
+      renderCarousel();
+      renderTrendingRow();
+      renderFeaturedRow();
+      renderRecentlyViewedSection();
+    });
+  } catch(e) {
+    console.error('Movies error:', e);
+    document.getElementById('moviesGrid').innerHTML = `
+      <div class="empty-state" style="grid-column:1/-1">
+        <i class="fa-solid fa-circle-exclamation"></i>
+        <h3>Failed to load movies</h3><p>Check your connection and try again.</p>
+      </div>`;
+  }
+}
+
+function renderSkeletons(containerId, count, isRow=false) {
+  const container = document.getElementById(containerId);
+  if (!container) return;
+  container.innerHTML = '';
+  for (let i=0; i<count; i++) {
+    if (isRow) {
+      container.innerHTML += `<div class="skeleton" style="min-width:140px;height:210px;border-radius:12px;flex-shrink:0;"></div>`;
+    } else {
+      container.innerHTML += `<div class="skeleton skeleton-card"></div>`;
+    }
+  }
+}
+
+function applyFilters() {
+  const search = document.getElementById('searchInput').value.toLowerCase();
+  const year = document.getElementById('yearFilter').value;
+  const lang = document.getElementById('langFilter').value;
+  const sort = document.getElementById('sortFilter').value;
+
+  let movies = [...allMovies];
+  if (activeGenre !== 'all') movies = movies.filter(m => m.genre === activeGenre);
+  if (year) movies = movies.filter(m => String(m.year) === String(year));
+  if (lang) movies = movies.filter(m => m.language === lang);
+  if (search) movies = movies.filter(m =>
+    (m.title||'').toLowerCase().includes(search) ||
+    (m.description||'').toLowerCase().includes(search) ||
+    (m.genre||'').toLowerCase().includes(search)
+  );
+
+  if (sort === 'rating') {
+    movies.sort((a,b) => {
+      const rA = a.ratingCount > 0 ? a.ratingTotal/a.ratingCount : 0;
+      const rB = b.ratingCount > 0 ? b.ratingTotal/b.ratingCount : 0;
+      return rB - rA;
+    });
+  } else if (sort === 'trending') {
+    movies.sort((a,b) => (b.trendingScore||0) - (a.trendingScore||0));
+  } else {
+    movies.sort((a,b) => (b.createdAt||0) - (a.createdAt||0));
+  }
+
+  filteredMovies = movies;
+  renderMoviesGrid(movies);
+  document.getElementById('movieCount').textContent = `${movies.length} movies`;
+
+  if (currentView === 'search') {
+    renderSearchResults(document.getElementById('searchInput').value);
+  }
+}
+
+function filterByGenre(genre) {
+  activeGenre = genre;
+  document.querySelectorAll('.genre-chip').forEach(c => c.classList.remove('active'));
+  event.target.classList.add('active');
+  applyFilters();
+}
+
+function clearFilters() {
+  document.getElementById('yearFilter').value = '';
+  document.getElementById('langFilter').value = '';
+  document.getElementById('sortFilter').value = 'latest';
+  document.getElementById('searchInput').value = '';
+  activeGenre = 'all';
+  renderGenreChips();
+  applyFilters();
+}
+
+function renderMoviesGrid(movies) {
+  const grid = document.getElementById('moviesGrid');
+  if (!movies.length) {
+    grid.innerHTML = `<div class="empty-state" style="grid-column:1/-1">
+      <i class="fa-solid fa-film"></i>
+      <h3>No movies found</h3><p>Try different filters or check back later.</p>
+    </div>`;
+    return;
+  }
+  grid.innerHTML = movies.map(m => createMovieCardHTML(m)).join('');
+}
+
+function createMovieCardHTML(movie) {
+  const avg = movie.ratingCount > 0 ? (movie.ratingTotal/movie.ratingCount).toFixed(1) : '—';
+  const isFav = getFavorites().includes(movie.id);
+  return `
+    <div class="movie-card" onclick="openMovieModal('${movie.id}')">
+      <div class="poster-wrap">
+        <img src="${sanitizeText(movie.poster)}" alt="${sanitizeText(movie.title)}"
+          onerror="this.src='https://via.placeholder.com/200x300/1a1a1a/666?text=No+Poster'">
+        ${movie.featured ? '<div class="featured-badge"><i class="fa-solid fa-star"></i> Featured</div>' : ''}
+        <button class="fav-btn ${isFav?'active':''}" onclick="event.stopPropagation();toggleFavorite('${movie.id}')">
+          <i class="fa-${isFav?'solid':'regular'} fa-heart"></i>
+        </button>
+      </div>
+      <div class="card-info">
+        <div class="card-title" title="${sanitizeText(movie.title)}">${sanitizeText(movie.title)}</div>
+        <div class="card-meta">
+          <span class="genre-tag">${sanitizeText(movie.genre||'')}</span>
+          <span class="card-year">${movie.year||''}</span>
+          <span class="card-rating"><i class="fa-solid fa-star"></i>${avg}</span>
+        </div>
+      </div>
+    </div>`;
+}
+
+// ==================== CAROUSEL ====================
+function renderCarousel() {
+  carouselMovies = allMovies.slice(0, 5);
+  const track = document.getElementById('carouselTrack');
+  const dotsContainer = document.getElementById('carouselDots');
+  if (!carouselMovies.length) { track.innerHTML=''; dotsContainer.innerHTML=''; return; }
+
+  track.innerHTML = '';
+  dotsContainer.innerHTML = '';
+
+  carouselMovies.forEach((m, i) => {
+    const item = document.createElement('div');
+    item.className = 'carousel-item';
+    item.innerHTML = `
+      <img src="${sanitizeText(m.poster)}" alt="${sanitizeText(m.title)}"
+        onerror="this.src='https://via.placeholder.com/200x300/1a1a1a/666?text=No+Image'">
+      <div class="title-overlay">
+        <h3>${sanitizeText(m.title)}</h3>
+        <span>${m.year||''} &bull; ${m.genre||''}</span>
+      </div>`;
+    item.onclick = () => openMovieModal(m.id);
+    track.appendChild(item);
+
+    const dot = document.createElement('div');
+    dot.className = 'carousel-dot' + (i===0?' active':'');
+    dot.onclick = () => goToCarousel(i);
+    dotsContainer.appendChild(dot);
+  });
+
+  updateCarousel();
+  startCarouselTimer();
+}
+
+function updateCarousel() {
+  const items = document.querySelectorAll('.carousel-item');
+  const n = carouselMovies.length;
+  if (!n) return;
+  const container = document.getElementById('carouselContainer');
+  const w = container.offsetWidth;
+
+  items.forEach((item, i) => {
+    const offset = i - carouselIndex;
+    const absOffset = Math.abs(offset);
+    let tx = offset * (w * 0.45);
+    let scale = 1 - absOffset * 0.18;
+    let z = -absOffset * 80;
+    let opacity = absOffset > 2 ? 0 : 1 - absOffset * 0.25;
+    let zIndex = n - absOffset;
+
+    item.style.transform = `translateX(calc(-50% + ${tx}px)) translateY(-50%) scale(${scale}) translateZ(${z}px)`;
+    item.style.opacity = opacity;
+    item.style.zIndex = zIndex;
+  });
+
+  document.querySelectorAll('.carousel-dot').forEach((d,i) => {
+    d.classList.toggle('active', i === carouselIndex);
+  });
+}
+
+function carouselNext() {
+  carouselIndex = (carouselIndex + 1) % carouselMovies.length;
+  updateCarousel();
+  resetCarouselTimer();
+}
+function carouselPrev() {
+  carouselIndex = (carouselIndex - 1 + carouselMovies.length) % carouselMovies.length;
+  updateCarousel();
+  resetCarouselTimer();
+}
+function goToCarousel(i) {
+  carouselIndex = i;
+  updateCarousel();
+  resetCarouselTimer();
+}
+function startCarouselTimer() {
+  carouselTimer = setInterval(() => {
+    carouselIndex = (carouselIndex + 1) % carouselMovies.length;
+    updateCarousel();
+  }, 4000);
+}
+function resetCarouselTimer() {
+  clearInterval(carouselTimer);
+  startCarouselTimer();
+}
+function initCarouselTouch() {
+  const container = document.getElementById('carouselContainer');
+  container.addEventListener('touchstart', e => { touchStartX = e.touches[0].clientX; }, {passive:true});
+  container.addEventListener('touchend', e => {
+    const diff = touchStartX - e.changedTouches[0].clientX;
+    if (Math.abs(diff) > 50) { diff > 0 ? carouselNext() : carouselPrev(); }
+  }, {passive:true});
+}
+
+// ==================== TRENDING / FEATURED / RECENT ====================
+function renderTrendingRow() {
+  const trending = [...allMovies].sort((a,b) => (b.trendingScore||0)-(a.trendingScore||0)).slice(0,10);
+  const row = document.getElementById('trendingRow');
+  if (!trending.length) { row.innerHTML='<div class="empty-state"><i class="fa-solid fa-fire"></i><p>No trending movies</p></div>'; return; }
+  row.innerHTML = trending.map(m => createMovieCardHTML(m)).join('');
+}
+function renderFeaturedRow() {
+  const featured = allMovies.filter(m=>m.featured).sort((a,b)=>(a.featuredRank||0)-(b.featuredRank||0)).slice(0,10);
+  const row = document.getElementById('featuredRow');
+  if (!featured.length) { row.innerHTML=''; document.getElementById('featuredSection').style.display='none'; return; }
+  document.getElementById('featuredSection').style.display='block';
+  row.innerHTML = featured.map(m => createMovieCardHTML(m)).join('');
+}
+function renderRecentlyViewedSection() {
+  const recent = getRecentlyViewed();
+  const recentMovies = recent.map(id => allMovies.find(m=>m.id===id)).filter(Boolean);
+  const section = document.getElementById('recentSection');
+  const row = document.getElementById('recentRow');
+  if (!recentMovies.length) { section.style.display='none'; return; }
+  section.style.display='block';
+  row.innerHTML = recentMovies.map(m => createMovieCardHTML(m)).join('');
+}
+
+// ==================== SEARCH ====================
+function initSearch() {
+  const input = document.getElementById('searchInput');
+  let timeout;
+  input.addEventListener('input', () => {
+    clearTimeout(timeout);
+    timeout = setTimeout(() => {
+      if (currentView !== 'search' && input.value.trim()) navigateTo('search');
+      else if (currentView === 'search') renderSearchResults(input.value);
+      else applyFilters();
+    }, 300);
+  });
+}
+function renderSearchResults(query) {
+  const q = (query||'').toLowerCase().trim();
+  const grid = document.getElementById('searchGrid');
+  const stats = document.getElementById('searchStats');
+  let results = allMovies;
+  if (q) results = allMovies.filter(m =>
+    (m.title||'').toLowerCase().includes(q) ||
+    (m.description||'').toLowerCase().includes(q) ||
+    (m.genre||'').toLowerCase().includes(q) ||
+    (m.language||'').toLowerCase().includes(q)
+  );
+  if (!q) { stats.innerHTML=''; grid.innerHTML=''; return; }
+  stats.innerHTML = `Found <span>${results.length}</span> result${results.length!==1?'s':''} for "<span>${sanitizeText(q)}</span>"`;
+  if (!results.length) {
+    grid.innerHTML=`<div class="empty-state" style="grid-column:1/-1">
+      <i class="fa-solid fa-magnifying-glass"></i>
+      <h3>No results found</h3><p>Try a different search term.</p>
+    </div>`;
+    return;
+  }
+  grid.innerHTML = results.map(m => createMovieCardHTML(m)).join('');
+}
+
+// ==================== MOVIE MODAL ====================
+async function openMovieModal(movieId) {
+  currentMovieId = movieId;
+  const movie = allMovies.find(m => m.id === movieId);
+  if (!movie) return;
+
+  trackRecentlyViewed(movieId);
+
+  const avg = movie.ratingCount > 0 ? (movie.ratingTotal/movie.ratingCount).toFixed(1) : '—';
+  const isFav = getFavorites().includes(movieId);
+
+  // Get user's existing rating
+  let userRating = 0;
+  if (currentUser) {
+    try {
+      const rSnap = await db.ref(`ratings/${movieId}/${currentUser.uid}`).once('value');
+      if (rSnap.val()) userRating = rSnap.val().rating || 0;
+    } catch(e) {}
+  }
+
+  const qualityBtns = renderQualityButtonsHTML(movie);
+
+  document.getElementById('movieModalContent').innerHTML = `
+    <div class="modal-hero" style="position:relative;">
+      <div class="modal-poster">
+        <img src="${sanitizeText(movie.poster)}" alt="${sanitizeText(movie.title)}"
+          onerror="this.src='https://via.placeholder.com/300x450/1a1a1a/666?text=No+Poster'">
+      </div>
+      <div class="modal-info">
+        <div class="modal-title">${sanitizeText(movie.title)}</div>
+        <div class="modal-meta">
+          <span class="meta-badge genre">${sanitizeText(movie.genre||'')}</span>
+          <span class="meta-badge">${movie.year||''}</span>
+          <span class="meta-badge">${sanitizeText(movie.language||'')}</span>
+          ${movie.maturity?`<span class="meta-badge maturity">${sanitizeText(movie.maturity)}</span>`:''}
+        </div>
+        <p class="modal-description">${sanitizeText(movie.description||'No description available.')}</p>
+
+        <div class="modal-rating-section">
+          <div class="avg-rating">
+            <div class="score">${avg}</div>
+            <div class="label"><i class="fa-solid fa-star" style="color:#f59e0b"></i> ${movie.ratingCount||0} votes</div>
+          </div>
+          <div class="user-rating">
+            <div class="label">${currentUser?'Your Rating:':'Login to rate'}</div>
+            ${currentUser ? `
+            <div class="stars" id="starsContainer">
+              ${[1,2,3,4,5].map(n=>`
+                <button class="star-btn ${n<=userRating?'filled':''}"
+                  onmouseover="hoverStars(${n})"
+                  onmouseout="resetStars(${userRating})"
+                  onclick="submitRating('${movieId}',${n})">
+                  <i class="fa-${n<=userRating?'solid':'regular'} fa-star"></i>
+                </button>`).join('')}
+            </div>` : `<button class="btn-outline" onclick="closeMovieModal();openAuthModal()">
+              <i class="fa-solid fa-right-to-bracket"></i> Login</button>`}
+          </div>
+        </div>
+
+        <div class="quality-section">
+          <h3><i class="fa-solid fa-link"></i> Select Quality to Access</h3>
+          <div class="quality-buttons">${qualityBtns}</div>
+        </div>
+
+        <div class="modal-actions">
+          <button class="btn-outline fav ${isFav?'active':''}" id="modalFavBtn"
+            onclick="toggleFavorite('${movieId}');updateModalFavBtn('${movieId}')">
+            <i class="fa-${isFav?'solid':'regular'} fa-heart"></i>
+            ${isFav?'Remove Favorite':'Add to Favorites'}
+          </button>
+          <button class="btn-outline" onclick="openReportModal('${movieId}','${sanitizeText(movie.title)}')">
+            <i class="fa-solid fa-flag"></i> Report Issue
+          </button>
+        </div>
+      </div>
+    </div>`;
+
+  document.getElementById('movieModal').classList.add('active');
+  document.body.style.overflow = 'hidden';
+
+  if (history.pushState) {
+    history.pushState(null, null, `#movie/${movieId}`);
+  }
+}
+
+function renderQualityButtonsHTML(movie) {
+  if (!movie.links || !Object.keys(movie.links).length)
+    return '<p class="no-links"><i class="fa-solid fa-link-slash"></i> No links available</p>';
+
+  const order = ['480p','720p','1080p','4K'];
+  let btns = '';
+  order.forEach(q => {
+    const lnk = movie.links[q];
+    if (!lnk) return;
+    const url = typeof lnk === 'string' ? lnk : lnk.url;
+    const active = typeof lnk === 'string' ? true : lnk.active;
+    const broken = typeof lnk === 'string' ? false : lnk.broken;
+    if (!active || broken || !url) return;
+    btns += `<button class="quality-btn" onclick="redirectToLink('${url}','${q}')">
+      <i class="fa-solid fa-play"></i> ${q}</button>`;
+  });
+
+  return btns || '<p class="no-links"><i class="fa-solid fa-link-slash"></i> No active links available</p>';
+}
+
+function redirectToLink(url, quality) {
+  if (!url) { showToast('Link not available', 'error'); return; }
+  showToast(`Opening ${quality} link...`, 'info');
+  setTimeout(() => window.open(url, '_blank'), 500);
+}
+
+function closeMovieModal() {
+  document.getElementById('movieModal').classList.remove('active');
+  document.body.style.overflow = '';
+  currentMovieId = null;
+  if (window.location.hash.startsWith('#movie/')) {
+    history.pushState(null, null, '#home');
+  }
+}
+
+function updateModalFavBtn(movieId) {
+  const isFav = getFavorites().includes(movieId);
+  const btn = document.getElementById('modalFavBtn');
+  if (btn) {
+    btn.classList.toggle('active', isFav);
+    btn.innerHTML = `<i class="fa-${isFav?'solid':'regular'} fa-heart"></i> ${isFav?'Remove Favorite':'Add to Favorites'}`;
+  }
+}
+
+// ==================== STAR RATING ====================
+function hoverStars(n) {
+  document.querySelectorAll('.star-btn').forEach((btn, i) => {
+    btn.innerHTML = `<i class="fa-${i<n?'solid':'regular'} fa-star"></i>`;
+    btn.classList.toggle('filled', i<n);
+  });
+}
+function resetStars(userRating) {
+  document.querySelectorAll('.star-btn').forEach((btn, i) => {
+    btn.innerHTML = `<i class="fa-${i<userRating?'solid':'regular'} fa-star"></i>`;
+    btn.classList.toggle('filled', i<userRating);
+  });
+}
+async function submitRating(movieId, rating) {
+  if (!currentUser) { showToast('Login to rate movies', 'warning'); return; }
+  try {
+    const ratingRef = db.ref(`ratings/${movieId}/${currentUser.uid}`);
+    const movieRef = db.ref(`movies/${movieId}`);
+    const existingSnap = await ratingRef.once('value');
+    const existing = existingSnap.val();
+
+    await ratingRef.set({ rating, createdAt: existing?.createdAt||Date.now(), updatedAt: Date.now() });
+
+    const movieSnap = await movieRef.once('value');
+    const movie = movieSnap.val();
+    let total = movie.ratingTotal || 0;
+    let count = movie.ratingCount || 0;
+    if (existing) { total = total - existing.rating + rating; }
+    else { total += rating; count += 1; }
+    await movieRef.update({ ratingTotal: total, ratingCount: count });
+    showToast(`Rated ${rating} star${rating>1?'s':''}!`, 'success');
+    resetStars(rating);
+  } catch(e) { console.error(e); showToast('Failed to submit rating','error'); }
+}
+
+// ==================== FAVORITES ====================
+function getFavorites() {
+  try { return JSON.parse(localStorage.getItem('desertbox_favorites')||'[]'); } catch { return []; }
+}
+function toggleFavorite(movieId) {
+  let favs = getFavorites();
+  const idx = favs.indexOf(movieId);
+  if (idx > -1) { favs.splice(idx,1); showToast('Removed from favorites','info'); }
+  else { favs.push(movieId); showToast('Added to favorites!','success'); }
+  localStorage.setItem('desertbox_favorites', JSON.stringify(favs));
+  document.querySelectorAll(`.fav-btn`).forEach(btn => {
+    if (btn.closest('.movie-card')?.onclick?.toString().includes(movieId)) {
+      btn.classList.toggle('active', favs.includes(movieId));
+      btn.innerHTML = `<i class="fa-${favs.includes(movieId)?'solid':'regular'} fa-heart"></i>`;
+    }
+  });
+}
+function clearFavorites() {
+  localStorage.removeItem('desertbox_favorites');
+  showToast('Favorites cleared','info');
+  renderFavoritesView();
+  updateSettingsCounts();
+}
+function renderFavoritesView() {
+  const favs = getFavorites();
+  const movies = favs.map(id => allMovies.find(m=>m.id===id)).filter(Boolean);
+  const grid = document.getElementById('favoritesGrid');
+  if (!movies.length) {
+    grid.innerHTML=`<div class="empty-state" style="grid-column:1/-1">
+      <i class="fa-solid fa-heart-crack"></i>
+      <h3>No favorites yet</h3><p>Click the heart icon on any movie to save it here.</p>
+    </div>`;
+    return;
+  }
+  grid.innerHTML = movies.map(m=>createMovieCardHTML(m)).join('');
+}
+
+// ==================== RECENTLY VIEWED ====================
+function getRecentlyViewed() {
+  try { return JSON.parse(localStorage.getItem('desertbox_recent')||'[]'); } catch { return []; }
+}
+function trackRecentlyViewed(movieId) {
+  let recent = getRecentlyViewed().filter(id=>id!==movieId);
+  recent.unshift(movieId);
+  recent = recent.slice(0,20);
+  localStorage.setItem('desertbox_recent', JSON.stringify(recent));
+}
+function clearRecentlyViewed() {
+  localStorage.removeItem('desertbox_recent');
+  showToast('History cleared','info');
+  renderRecentlyViewedSection();
+  updateSettingsCounts();
+}
+
+// ==================== NOTIFICATIONS ====================
+async function loadNotifications() {
+  try {
+    const snap = await db.ref('notifications').once('value');
+    const notices = [];
+    snap.forEach(child => {
+      const n = child.val();
+      n.id = child.key;
+      if (n.active && (n.audience==='all'||n.audience==='users')) {
+        if (!n.expiresAt || n.expiresAt > Date.now()) notices.push(n);
+      }
+    });
+    renderNotifications(notices);
+  } catch(e) { console.error('Notifications error:', e); }
+}
+function renderNotifications(notices) {
+  const container = document.getElementById('notificationBanner');
+  container.innerHTML = '';
+  notices.forEach(n => {
+    const card = document.createElement('div');
+    card.className = 'notice-card';
+    card.innerHTML = `<i class="fa-solid fa-bell"></i>
+      <p><strong>${sanitizeText(n.title)}</strong> — ${sanitizeText(n.message)}</p>
+      <button class="notice-close" onclick="this.parentElement.remove()"><i class="fa-solid fa-xmark"></i></button>`;
+    container.appendChild(card);
+  });
+}
+
+// ==================== REPORT ====================
+function openReportModal(movieId, movieTitle) {
+  document.getElementById('reportMovieId').value = movieId;
+  document.getElementById('reportMovieTitle').value = movieTitle;
+  document.getElementById('reportType').value = '';
+  document.getElementById('reportMessage').value = '';
+  document.getElementById('reportModal').classList.add('active');
+}
+function closeReportModal() {
+  document.getElementById('reportModal').classList.remove('active');
+}
+async function submitReport() {
+  const movieId = document.getElementById('reportMovieId').value;
+  const movieTitle = document.getElementById('reportMovieTitle').value;
+  const type = document.getElementById('reportType').value;
+  const message = document.getElementById('reportMessage').value;
+  if (!type) { showToast('Please select a report type','warning'); return; }
+  try {
+    await db.ref('reports').push({
+      movieId, movieTitle,
+      userId: currentUser?.uid||'anonymous',
+      userEmail: currentUser?.email||'anonymous',
+      type, message, status:'pending',
+      createdAt: Date.now()
+    });
+    const movieRef = db.ref(`movies/${movieId}/reportCount`);
+    const snap = await movieRef.once('value');
+    await movieRef.set((snap.val()||0)+1);
+    showToast('Report submitted!','success');
+    closeReportModal();
+  } catch(e) { console.error(e); showToast('Failed to submit report','error'); }
+}
+
+// ==================== SETTINGS VIEW ====================
+function renderSettingsView() {
+  if (currentUserData) {
+    document.getElementById('settingsName').textContent = currentUserData.name||'—';
+    document.getElementById('settingsEmail').textContent = currentUserData.email||'—';
+  } else {
+    document.getElementById('settingsName').textContent = 'Not logged in';
+    document.getElementById('settingsEmail').textContent = 'Not logged in';
+  }
+  updateSettingsCounts();
+  updateThemeButtons();
+}
+function updateSettingsCounts() {
+  document.getElementById('settingsFavsCount').textContent = getFavorites().length+' movies';
+  document.getElementById('settingsRecentCount').textContent = getRecentlyViewed().length+' movies';
+}
+function updateThemeButtons() {
+  document.querySelectorAll('.theme-btn').forEach(b=>{
+    b.classList.toggle('active', b.getAttribute('data-theme')===currentTheme);
+  });
+}
+
+// ==================== HELPERS ====================
+function sanitizeText(str) {
+  if (!str) return '';
+  return String(str).replace(/[<>]/g, '');
+}
+function showToast(message, type='info') {
+  const container = document.getElementById('toastContainer');
+  const icons = { success:'check-circle', error:'circle-exclamation', info:'circle-info', warning:'triangle-exclamation' };
+  const toast = document.createElement('div');
+  toast.className = `toast ${type}`;
+  toast.innerHTML = `<i class="fa-solid fa-${icons[type]||'circle-info'}"></i> ${message}`;
+  container.appendChild(toast);
+  setTimeout(() => { toast.style.opacity='0'; toast.style.transform='translateX(100%)'; toast.style.transition='all 0.3s'; setTimeout(()=>toast.remove(),300); }, 3000);
+}
+
+// Close modals on outside click
+document.getElementById('movieModal').addEventListener('click', function(e) {
+  if (e.target === this) closeMovieModal();
+});
+document.getElementById('authModal').addEventListener('click', function(e) {
+  if (e.target === this) closeAuthModal();
+});
+document.getElementById('reportModal').addEventListener('click', function(e) {
+  if (e.target === this) closeReportModal();
+});
+
+// Keyboard support
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') {
+    closeMovieModal();
+    closeAuthModal();
+    closeReportModal();
+  }
+});
+</script>
+</body>
+</html>
